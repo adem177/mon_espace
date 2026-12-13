@@ -1,0 +1,11 @@
+# Déployé en local uniquement, inutile sur Vercel
+server.js
+lancer.bat
+test/
+demo.png
+demo-sombre.png
+mobile.png
+mobile-sombre.png
+tools/
+node_modules/
+README.md

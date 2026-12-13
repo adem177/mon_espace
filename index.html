@@ -50,6 +50,7 @@
       </div>
       <button class="btn icon" id="btnTheme" title="Mode sombre / clair"><i class="bi bi-moon-stars-fill"></i></button>
       <button class="btn icon" id="btnReset" title="RÃ©initialiser"><i class="bi bi-arrow-counterclockwise"></i></button>
+      <button class="btn icon acct-btn" id="btnAcct" title="Compte"><i class="bi bi-person-fill"></i> <span class="bl" id="btnAcctLbl">Compte</span><span class="acct-dot" id="acctDot"></span></button>
       <div class="sep"></div>
       <button class="btn icon" id="btnPng" title="Exporter en image PNG"><i class="bi bi-file-earmark-image"></i> <span class="bl">PNG</span></button>
       <button class="btn icon" id="btnJson" title="Exporter en JSON"><i class="bi bi-filetype-json"></i> <span class="bl">JSON</span></button>
@@ -179,28 +180,7 @@
         <div class="hint" id="profHint"></div>
       </div>
 
-      <!-- COMPTE : connexion / création / synchronisation -->
-      <div class="card" data-tab="reglages">
-        <h2><span id="hAcct">Compte</span><span class="notes-count" id="acctBadge">Local</span></h2>
-        <div id="acctSignedOut">
-          <div class="acct-mode">
-            <button class="on" id="acctModeIn">Se connecter</button>
-            <button id="acctModeUp">Créer un compte</button>
-          </div>
-          <input type="email" id="acctEmail" placeholder="Adresse e-mail" autocomplete="email" spellcheck="false">
-          <input type="password" id="acctPw" placeholder="Mot de passe" autocomplete="current-password">
-          <div class="acct-err" id="acctErr" hidden></div>
-          <button class="btn add acct-go" id="acctGo">Se connecter</button>
-          <div class="hint" id="acctHint"></div>
-        </div>
-        <div id="acctSignedIn" hidden>
-          <div class="acct-id"><i class="bi bi-person-badge"></i><span id="acctWho">—</span></div>
-          <div class="acct-row">
-            <span class="acct-sync" id="acctSync"></span>
-            <button class="mini-btn" id="acctOut" title="Se déconnecter"><i class="bi bi-box-arrow-right"></i></button>
-          </div>
-        </div>
-      </div>
+      <!-- COMPTE : géré par le bouton de l'en-tête (page dédiée) -->
 
       <!-- XP / NIVEAU / BADGES -->
       <div class="card" data-tab="stats">
@@ -303,6 +283,34 @@
   <button class="tbtn" id="tabNotes" data-go="notes"><span class="ti"><i class="bi bi-pencil-square"></i></span><span id="tbNotes">Notes</span></button>
   <button class="tbtn" id="tabReglages" data-go="reglages"><span class="ti"><i class="bi bi-gear"></i></span><span id="tbReglages">RÃ©glages</span></button>
 </nav>
+
+<!-- ============ PAGE COMPTE (ouverte depuis le bouton de l'en-tête) ============ -->
+<div id="acctPage" class="acct-page" hidden>
+  <div class="acct-sheet" role="dialog" aria-modal="true" aria-labelledby="hAcct">
+    <div class="acct-head">
+      <h2><span id="hAcct">Compte</span><span class="notes-count" id="acctBadge">Local</span></h2>
+      <button class="btn icon" id="acctClose" title="Fermer"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div id="acctSignedOut">
+      <div class="acct-mode">
+        <button class="on" id="acctModeIn">Se connecter</button>
+        <button id="acctModeUp">Créer un compte</button>
+      </div>
+      <input type="email" id="acctEmail" placeholder="Adresse e-mail" autocomplete="email" spellcheck="false">
+      <input type="password" id="acctPw" placeholder="Mot de passe" autocomplete="current-password">
+      <div class="acct-err" id="acctErr" hidden></div>
+      <button class="btn add acct-go" id="acctGo">Se connecter</button>
+      <div class="hint" id="acctHint"></div>
+    </div>
+    <div id="acctSignedIn" hidden>
+      <div class="acct-id"><i class="bi bi-person-badge"></i><span id="acctWho">—</span></div>
+      <div class="acct-row">
+        <span class="acct-sync" id="acctSync"></span>
+        <button class="mini-btn" id="acctOut" title="Se déconnecter"><i class="bi bi-box-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- ============ MODALES (saisie / confirmation / message) ============ -->
 <div id="modalOverlay" class="modal-overlay" hidden>

@@ -1301,6 +1301,10 @@ function showAcctErr(msg){
 }
 function renderAccount(){
   const c=cur();
+  /* bouton de l'en-tête : libellé + pastille d'état */
+  const bt=document.getElementById("btnAcct"), bl=document.getElementById("btnAcctLbl");
+  if(bt){ bt.classList.toggle("on",!!fbUser); bt.title=fbUser?c.acctHi(fbUser.email||fbUser.uid):c.hAcct; }
+  if(bl) bl.textContent=fbUser?c.acctCloud:c.hAcct;
   const out=document.getElementById("acctSignedOut"), inn=document.getElementById("acctSignedIn");
   const badge=document.getElementById("acctBadge");
   if(!out||!inn||!badge) return;
@@ -1335,7 +1339,7 @@ function acctSubmit(){
   if(!fbInit()){ showAcctErr(c.acctOff); return; }
   const up=acctMode==="up";
   Promise.resolve(up?fbAuth.createUserWithEmailAndPassword(em,pw):fbAuth.signInWithEmailAndPassword(em,pw))
-    .then(()=>{ document.getElementById("acctPw").value=""; flash(up?c.acctUpOk:c.acctInOk); })
+    .then(()=>{ document.getElementById("acctPw").value=""; flash(up?c.acctUpOk:c.acctInOk); closeAcctPage(); })
     .catch(e=>showAcctErr(c.acctErrs[(e&&e.code)||""]||c.acctErr));
 }
 /* câblage de la carte « Compte » */
@@ -1349,6 +1353,25 @@ document.getElementById("acctOut").onclick=()=>{
   acctMode="in";                                  /* retour au mode connexion */
   Promise.resolve(fbAuth.signOut()).then(()=>{ renderAccount(); flash(cur().acctOutOk); }).catch(()=>{});
 };
+/* ---- page « Compte » : ouverte par le bouton de l'en-tête ---- */
+function acctPageEl(){ return document.getElementById("acctPage"); }
+function openAcctPage(){
+  const p=acctPageEl(); if(!p) return;
+  p.hidden=false; document.body.classList.add("acct-open");
+  if(!fbUser){ const f=document.getElementById("acctEmail"); if(f&&f.focus) try{ f.focus(); }catch(_){} }
+}
+function closeAcctPage(){
+  const p=acctPageEl(); if(!p||p.hidden) return;
+  p.hidden=true; document.body.classList.remove("acct-open");
+}
+document.getElementById("btnAcct").onclick=openAcctPage;
+document.getElementById("acctClose").onclick=closeAcctPage;
+document.getElementById("acctPage").addEventListener("click",e=>{
+  if(e.target&&e.target.id==="acctPage") closeAcctPage();        /* clic sur le fond */
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!modalCb){ const p=acctPageEl(); if(p&&!p.hidden) closeAcctPage(); }
+});
 /* écriture immédiate quand on quitte la page (le reste est regroupé à 1,5 s) */
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden&&fbUser) syncPush(true);
@@ -2136,7 +2159,7 @@ const isSwipe=(dx,dy)=>Math.abs(dx)>=60&&Math.abs(dx)>=Math.abs(dy)*2;
 /* zones où le geste reste au navigateur : grille défilante, champs, liens */
 function swipeBlocked(t){
   if(!t||!t.closest) return true;
-  return !!t.closest(".tracker-scroll,input,textarea,select,button,a");
+  return !!t.closest(".tracker-scroll,input,textarea,select,button,a,.acct-page");
 }
 /* doigt vers la gauche (dir>0) → mois suivant ; vers la droite → mois précédent */
 function swipeMonth(dir){ shiftMonth(dir>0?1:-1); }

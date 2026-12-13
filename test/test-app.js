@@ -412,9 +412,9 @@ nodeCheck("compte : bascule repasse en mode connexion à la déconnexion", () =>
   const reset = (appJs.match(/acctMode="in"/g) || []).length;
   return reset >= 2 ? reset + " réinitialisations" : "KO seulement " + reset;
 });
-nodeCheck("compte : firebase-config.js en cache (service worker v12)", () =>
-  (swJs.includes("mon-espace-v12") && swJs.includes("./firebase-config.js"))
-    ? "cache v12 + config" : "KO v12=" + swJs.includes("mon-espace-v12") + " cfg=" + swJs.includes("./firebase-config.js"));
+nodeCheck("compte : firebase-config.js en cache (service worker v13)", () =>
+  (swJs.includes("mon-espace-v13") && swJs.includes("./firebase-config.js"))
+    ? "cache v13 + config" : "KO v13=" + swJs.includes("mon-espace-v13") + " cfg=" + swJs.includes("./firebase-config.js"));
 check("compte : désactivé sans Firebase → aucun échec, message clair",
   "(()=>{const on=fbEnabled(); const badge=document.getElementById('acctBadge').textContent;"+
   " document.getElementById('acctEmail').value=''; document.getElementById('acctPw').value='';"+

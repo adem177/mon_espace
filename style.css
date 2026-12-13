@@ -728,7 +728,7 @@
       --shadow:none;--shadow-hi:none;}
     *,*::before,*::after{animation:none!important;transition:none!important;box-shadow:none!important}
     body{background:#fff;color:#000;padding:0;font-size:11px}
-    .toolbar,.sep,.hint,.quick,.note-foot,.nav,.view-toggle,.months .mini,.modal-overlay{display:none!important}
+    .toolbar,.sep,.hint,.quick,.note-foot,.nav,.view-toggle,.months .mini,.modal-overlay,.acct-page{display:none!important}
     .wrap{max-width:100%}
     .grid{grid-template-columns:1fr 280px;gap:12px;align-items:start}
     .card{break-inside:avoid;page-break-inside:avoid;padding:12px 14px;margin-bottom:10px;border:1px solid #ccc;border-radius:10px}
@@ -955,3 +955,41 @@
 .acct-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .acct-sync{font-size:11.5px;color:var(--muted);font-weight:600}
 .acct-sync .bi{font-size:1.05em}
+
+/* ---------- BOUTON COMPTE (en-tête) + PAGE DE CONNEXION ---------- */
+.acct-btn{position:relative}
+.acct-dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:7px;
+  background:var(--muted);opacity:.55;vertical-align:middle;
+  transition:background .18s,opacity .18s,box-shadow .18s;
+}
+.acct-btn.on .acct-dot{background:#10b981;opacity:1;box-shadow:0 0 8px rgba(16,185,129,.85)}
+.acct-btn.on{border-color:rgba(16,185,129,.45);color:var(--pri-dark)}
+[data-theme="dark"] .acct-btn.on{color:var(--pri-light)}
+
+.acct-page{
+  position:fixed;inset:0;z-index:280;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(15,16,24,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  animation:modalFade .18s ease;
+}
+.acct-page[hidden]{display:none}
+.acct-sheet{
+  width:min(400px,100%);max-height:calc(100vh - 40px);overflow:auto;
+  background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;
+  padding:18px 20px 20px;box-shadow:0 30px 60px -30px rgba(0,0,0,.75);
+  animation:modalPop .2s cubic-bezier(.2,.8,.3,1.15);
+}
+.acct-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.acct-sheet h2{font-size:17px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:9px}
+.acct-head .btn.icon{padding:8px 11px}
+.acct-sheet .hint{margin-top:2px}
+body.acct-open{overflow:hidden}
+@media(max-width:640px){
+  .acct-page{align-items:flex-end;padding:0}
+  .acct-sheet{
+    width:100%;max-height:86vh;border-radius:20px 20px 0 0;
+    padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    animation:sheetUp .26s cubic-bezier(.2,.8,.3,1);
+  }
+}
+@keyframes sheetUp{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}

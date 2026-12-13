@@ -386,6 +386,37 @@ nodeCheck("zéro appel natif prompt/confirm/alert hors du repli", () => {
     ? "3 replis uniques" : "KO natifs=" + bare.join("/") + " replis=" + win.join("/");
 });
 
+console.log("\n— compte (Firebase) —");
+nodeCheck("compte : SDK Firebase + fichier de configuration liés", () => {
+  const sdk = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"];
+  const miss = sdk.filter(s => !indexHtml.includes(s));
+  const cfg = indexHtml.includes('src="firebase-config.js"');
+  const declared = fs.existsSync(path.join(ROOT, "firebase-config.js")) &&
+                   fs.readFileSync(path.join(ROOT, "firebase-config.js"), "utf8").includes("window.FB_CONFIG");
+  return (!miss.length && cfg && declared) ? "SDK ×3 + config" : "KO miss=" + miss.join(",") + " cfg=" + cfg + " config=" + declared;
+});
+nodeCheck("compte : gardes Firebase + synchronisation dans app.js", () => {
+  const need = ['typeof firebase!=="undefined"', "onAuthStateChanged", "createUserWithEmailAndPassword",
+                "signInWithEmailAndPassword", 'collection("app").doc("state")',
+                "exportData().backup", "importBackup(cloud)", "scheduleSync()", "function renderAccount"];
+  const miss = need.filter(s => !appJs.includes(s));
+  return miss.length ? "KO manque: " + miss.join(", ") : need.length + " points présents";
+});
+nodeCheck("compte : firebase-config.js en cache (service worker v11)", () =>
+  (swJs.includes("mon-espace-v11") && swJs.includes("./firebase-config.js"))
+    ? "cache v11 + config" : "KO v11=" + swJs.includes("mon-espace-v11") + " cfg=" + swJs.includes("./firebase-config.js"));
+check("compte : désactivé sans Firebase → aucun échec, message clair",
+  "(()=>{const on=fbEnabled(); const badge=document.getElementById('acctBadge').textContent;"+
+  " document.getElementById('acctEmail').value=''; document.getElementById('acctPw').value='';"+
+  " acctSubmit(); const err=document.getElementById('acctErr');"+
+  " return (on===false&&badge===cur().acctLocal&&err.hidden===false&&err.textContent.length>0)?'OK':'KO on='+on+' badge='+badge+' err='+err.textContent})()");
+check("compte : bascule connexion → création de compte",
+  "(()=>{document.getElementById('acctModeUp').onclick(); const up=document.getElementById('acctGo').textContent;"+
+  " document.getElementById('acctModeIn').onclick(); const inn=document.getElementById('acctGo').textContent;"+
+  " return (up===cur().acctModeUp&&inn===cur().acctModeIn)?'OK':'KO '+up+' / '+inn})()");
+check("compte : synchronisation sans session = sans effet",
+  "(()=>{syncPush(true); scheduleSync(); syncStop(); renderAccount(); return 'OK'})()");
+
 console.log("\n— import / export JSON —");
 check("l'export contient une sauvegarde complète",
   "(()=>{const b=exportData().backup; return b&&Array.isArray(b.habits)&&b.data&&b.habits.length===NH?'OK':'KO'})()");

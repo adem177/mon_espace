@@ -179,6 +179,29 @@
         <div class="hint" id="profHint"></div>
       </div>
 
+      <!-- COMPTE : connexion / création / synchronisation -->
+      <div class="card" data-tab="reglages">
+        <h2><span id="hAcct">Compte</span><span class="notes-count" id="acctBadge">Local</span></h2>
+        <div id="acctSignedOut">
+          <div class="acct-mode">
+            <button class="on" id="acctModeIn">Se connecter</button>
+            <button id="acctModeUp">Créer un compte</button>
+          </div>
+          <input type="email" id="acctEmail" placeholder="Adresse e-mail" autocomplete="email" spellcheck="false">
+          <input type="password" id="acctPw" placeholder="Mot de passe" autocomplete="current-password">
+          <div class="acct-err" id="acctErr" hidden></div>
+          <button class="btn add acct-go" id="acctGo">Se connecter</button>
+          <div class="hint" id="acctHint"></div>
+        </div>
+        <div id="acctSignedIn" hidden>
+          <div class="acct-id"><i class="bi bi-person-badge"></i><span id="acctWho">—</span></div>
+          <div class="acct-row">
+            <span class="acct-sync" id="acctSync"></span>
+            <button class="mini-btn" id="acctOut" title="Se déconnecter"><i class="bi bi-box-arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+
       <!-- XP / NIVEAU / BADGES -->
       <div class="card" data-tab="stats">
         <h2><span id="hXp">Niveau &amp; badges</span><span class="notes-count" id="badgeCount">0 badge</span></h2>
@@ -301,6 +324,11 @@
   <button id="updateBtn">Recharger</button>
 </div>
 
+<!-- Compte (Firebase) : SDK sans build, chargés avant app.js -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

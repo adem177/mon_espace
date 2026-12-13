@@ -1,6 +1,7 @@
 /* Mon espace — service worker (hors ligne) */
-const CACHE = "mon-espace-v10";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon-192.png", "./icon-512.png",
+const CACHE = "mon-espace-v11";
+const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./firebase-config.js",
+  "./manifest.json", "./icon-192.png", "./icon-512.png",
   "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"];
 
 self.addEventListener("install", (e) => {

@@ -186,7 +186,9 @@ ensureMonth(state.month);
 /* tous les mois qui ont des données, du plus ancien au plus récent */
 const loadedMonths=()=>Object.keys(state.data).sort().map(makeMonth);
 const MONTHS_KEYS=()=>Object.keys(state.data);
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}};
+/* état du compte Firebase — déclaré avant save(), qui déclenche la synchronisation */
+let fbUser=null, fbAuth=null, fbDb=null, syncTimer=null, acctMode="in";
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){} scheduleSync();};
 
 /* Échappement HTML : les noms d'habitudes viennent de l'utilisateur,
    ils doivent être insérés en texte, jamais en HTML. */
@@ -248,6 +250,35 @@ const T={
     profNewT:"Nouveau profil", profRenT:"Renommer le profil", profDelT:"Supprimer le profil",
     profAskNew:"Nom du nouveau profil :", profAskRen:"Nouveau nom du profil :",
     dlgOk:"OK", dlgCancel:"Annuler",
+    hAcct:"Compte", acctLocal:"Local", acctCloud:"Connecté",
+    acctModeIn:"Se connecter", acctModeUp:"Créer un compte",
+    acctEmailPh:"Adresse e-mail", acctPwPh:"Mot de passe", acctOutT:"Se déconnecter",
+    acctHint:"Sans compte, vos données restent uniquement sur cet appareil.",
+    acctHi:n=>"Connecté : "+n,
+    acctWait:"<i class='bi bi-arrow-repeat'></i> Synchronisation…",
+    acctSynced:"<i class='bi bi-check-lg'></i> Synchronisé à ",
+    acctSyncErr:"<i class='bi bi-exclamation-triangle-fill'></i> Échec de synchronisation",
+    acctLocalS:"<i class='bi bi-hard-drive'></i> Stockage local",
+    acctErr:"Connexion impossible. Réessayez.",
+    acctErrs:{
+      "auth/email-already-in-use":"Cette adresse est déjà utilisée.",
+      "auth/invalid-email":"Adresse e-mail invalide.",
+      "auth/weak-password":"Mot de passe trop faible (6 caractères minimum).",
+      "auth/user-not-found":"Aucun compte avec cette adresse.",
+      "auth/wrong-password":"Mot de passe incorrect.",
+      "auth/invalid-credential":"Identifiants incorrects.",
+      "auth/invalid-login-credentials":"Identifiants incorrects.",
+      "auth/too-many-requests":"Trop de tentatives, réessayez plus tard.",
+      "auth/network-request-failed":"Réseau indisponible.",
+      "auth/operation-not-allowed":"Connexion e-mail/mot de passe à activer dans Firebase."
+    },
+    acctEmailReq:"Renseignez l'adresse e-mail et le mot de passe.",
+    acctInOk:"<i class='bi bi-check-lg'></i> Connexion réussie",
+    acctUpOk:"<i class='bi bi-check2-circle'></i> Compte créé",
+    acctOutOk:"<i class='bi bi-box-arrow-right'></i> Déconnecté",
+    acctAskPull:"Récupérer les données du compte ? Vos données locales seront remplacées.",
+    acctPullOk:"<i class='bi bi-cloud-download'></i> Données du compte chargées",
+    acctOff:"Compte non configuré : renseignez firebase-config.js.",
     profAskDel:n=>"Supprimer le profil « "+n+" » ? Ses données seront perdues.",
     profFlashNew:n=>"<i class='bi bi-person-badge'></i> Profil « "+n+" » créé",
     profFlashRen:n=>"<i class='bi bi-person-badge'></i> Profil renommé « "+n+" »",
@@ -326,6 +357,35 @@ const T={
     profNewT:"ملف جديد", profRenT:"إعادة تسمية الملف", profDelT:"حذف الملف",
     profAskNew:"اسم الملف الجديد :", profAskRen:"الاسم الجديد للملف :",
     dlgOk:"موافق", dlgCancel:"إلغاء",
+    hAcct:"الحساب", acctLocal:"محلي", acctCloud:"متصل",
+    acctModeIn:"تسجيل الدخول", acctModeUp:"إنشاء حساب",
+    acctEmailPh:"البريد الإلكتروني", acctPwPh:"كلمة المرور", acctOutT:"تسجيل الخروج",
+    acctHint:"بدون حساب، تبقى بياناتك على هذا الجهاز فقط.",
+    acctHi:n=>"متصل: "+n,
+    acctWait:"<i class='bi bi-arrow-repeat'></i> جارٍ المزامنة…",
+    acctSynced:"<i class='bi bi-check-lg'></i> تمت المزامنة في ",
+    acctSyncErr:"<i class='bi bi-exclamation-triangle-fill'></i> فشلت المزامنة",
+    acctLocalS:"<i class='bi bi-hard-drive'></i> تخزين محلي",
+    acctErr:"تعذّر تسجيل الدخول. أعد المحاولة.",
+    acctErrs:{
+      "auth/email-already-in-use":"هذا البريد مستخدم بالفعل.",
+      "auth/invalid-email":"بريد إلكتروني غير صالح.",
+      "auth/weak-password":"كلمة المرور ضعيفة (6 أحرف على الأقل).",
+      "auth/user-not-found":"لا يوجد حساب بهذا البريد.",
+      "auth/wrong-password":"كلمة المرور خاطئة.",
+      "auth/invalid-credential":"بيانات الدخول غير صحيحة.",
+      "auth/invalid-login-credentials":"بيانات الدخول غير صحيحة.",
+      "auth/too-many-requests":"محاولات كثيرة، أعد المحاولة لاحقًا.",
+      "auth/network-request-failed":"الشبكة غير متاحة.",
+      "auth/operation-not-allowed":"فعّل تسجيل الدخول بالبريد/كلمة المرور في Firebase."
+    },
+    acctEmailReq:"أدخل البريد الإلكتروني وكلمة المرور.",
+    acctInOk:"<i class='bi bi-check-lg'></i> تم تسجيل الدخول",
+    acctUpOk:"<i class='bi bi-check2-circle'></i> تم إنشاء الحساب",
+    acctOutOk:"<i class='bi bi-box-arrow-right'></i> تم تسجيل الخروج",
+    acctAskPull:"استرجاع بيانات الحساب؟ ستُستبدل بياناتك المحلية.",
+    acctPullOk:"<i class='bi bi-cloud-download'></i> تم تحميل بيانات الحساب",
+    acctOff:"الحساب غير مهيّأ: أكمل firebase-config.js.",
     profAskDel:n=>"حذف الملف « "+n+" »؟ ستُفقد بياناته.",
     profFlashNew:n=>"<i class='bi bi-person-badge'></i> تم إنشاء الملف « "+n+" »",
     profFlashRen:n=>"<i class='bi bi-person-badge'></i> أُعيدت تسمية الملف إلى « "+n+" »",
@@ -404,6 +464,35 @@ const T={
     profNewT:"New profile", profRenT:"Rename profile", profDelT:"Delete profile",
     profAskNew:"New profile name:", profAskRen:"New profile name:",
     dlgOk:"OK", dlgCancel:"Cancel",
+    hAcct:"Account", acctLocal:"Local", acctCloud:"Signed in",
+    acctModeIn:"Sign in", acctModeUp:"Create account",
+    acctEmailPh:"Email address", acctPwPh:"Password", acctOutT:"Sign out",
+    acctHint:"Without an account, your data stays on this device only.",
+    acctHi:n=>"Signed in: "+n,
+    acctWait:"<i class='bi bi-arrow-repeat'></i> Syncing…",
+    acctSynced:"<i class='bi bi-check-lg'></i> Synced at ",
+    acctSyncErr:"<i class='bi bi-exclamation-triangle-fill'></i> Sync failed",
+    acctLocalS:"<i class='bi bi-hard-drive'></i> Local storage",
+    acctErr:"Sign-in failed. Try again.",
+    acctErrs:{
+      "auth/email-already-in-use":"This address is already in use.",
+      "auth/invalid-email":"Invalid email address.",
+      "auth/weak-password":"Password too weak (6 characters minimum).",
+      "auth/user-not-found":"No account with this address.",
+      "auth/wrong-password":"Wrong password.",
+      "auth/invalid-credential":"Wrong credentials.",
+      "auth/invalid-login-credentials":"Wrong credentials.",
+      "auth/too-many-requests":"Too many attempts, try again later.",
+      "auth/network-request-failed":"Network unavailable.",
+      "auth/operation-not-allowed":"Enable email/password sign-in in Firebase."
+    },
+    acctEmailReq:"Enter your email address and password.",
+    acctInOk:"<i class='bi bi-check-lg'></i> Signed in",
+    acctUpOk:"<i class='bi bi-check2-circle'></i> Account created",
+    acctOutOk:"<i class='bi bi-box-arrow-right'></i> Signed out",
+    acctAskPull:"Load the account data? Your local data will be replaced.",
+    acctPullOk:"<i class='bi bi-cloud-download'></i> Account data loaded",
+    acctOff:"Account not configured: fill in firebase-config.js.",
     profAskDel:n=>"Delete the profile “"+n+"”? Its data will be lost.",
     profFlashNew:n=>"<i class='bi bi-person-badge'></i> Profile “"+n+"” created",
     profFlashRen:n=>"<i class='bi bi-person-badge'></i> Profile renamed “"+n+"”",
@@ -1152,6 +1241,114 @@ document.getElementById("modalInput").addEventListener("keydown",e=>{
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&modalCb) closeModal(modalVal());
 });
+/* ================= COMPTE (Firebase : connexion / synchronisation) ================= */
+/* Tant que firebase-config.js est vide, tout est neutralisé : l'app reste
+   exactement celle d'avant (données locales, aucun réseau). */
+const fbEnabled=()=>typeof firebase!=="undefined"&&!!(window.FB_CONFIG&&FB_CONFIG.apiKey&&FB_CONFIG.projectId);
+function fbInit(){
+  if(!fbEnabled()) return false;
+  if(fbAuth) return true;
+  try{
+    firebase.initializeApp(FB_CONFIG);
+    fbAuth=firebase.auth();
+    fbDb=firebase.firestore();
+    try{ fbDb.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(_){}   /* mode hors ligne */
+    fbAuth.onAuthStateChanged(u=>{
+      fbUser=u||null;
+      renderAccount();
+      if(u) syncFirst(u); else syncStop();
+    });
+    return true;
+  }catch(e){ return false; }
+}
+const syncPayload=()=>{ const p=exportData().backup; p.syncedAt=Date.now(); return p; };
+const syncStrip=o=>{ const c=Object.assign({},o); delete c.syncedAt; return JSON.stringify(c); };
+const syncDoc=()=>fbDb.collection("users").doc(fbUser.uid).collection("app").doc("state");
+function syncPush(instant){
+  if(!fbUser||!fbDb) return;
+  clearTimeout(syncTimer); syncTimer=null;
+  const write=()=>{
+    setAcctSync(cur().acctWait);
+    syncDoc().set(syncPayload()).then(()=>{
+      setAcctSync(cur().acctSynced+new Date().toTimeString().slice(0,5));
+    }).catch(()=>setAcctSync(cur().acctSyncErr));
+  };
+  if(instant) write();
+  else syncTimer=setTimeout(()=>{ syncTimer=null; write(); },1500);   /* regroupe les écritures rapprochées */
+}
+function scheduleSync(){ if(fbUser) syncPush(false); }
+function syncStop(){ clearTimeout(syncTimer); syncTimer=null; }
+function syncFirst(u){
+  syncDoc().get().then(d=>{
+    const cloud=d&&d.exists?d.data():null;
+    if(!cloud){ syncPush(true); return; }                       /* compte neuf : on envoie le local */
+    if(syncStrip(cloud)===syncStrip(syncPayload())){ setAcctSync(cur().acctSynced+new Date().toTimeString().slice(0,5)); return; }
+    dialog({type:"confirm",msg:cur().acctAskPull},ok=>{         /* les deux côtés ont des données */
+      if(ok&&importBackup(cloud)) flash(cur().acctPullOk);
+      else syncPush(true);
+    });
+  }).catch(()=>setAcctSync(cur().acctSyncErr));
+}
+function setAcctSync(html){ const e=document.getElementById("acctSync"); if(e) e.innerHTML=html; }
+function showAcctErr(msg){
+  const e=document.getElementById("acctErr");
+  if(!e) return;
+  e.innerHTML=msg||""; e.hidden=!msg;
+}
+function renderAccount(){
+  const c=cur();
+  const out=document.getElementById("acctSignedOut"), inn=document.getElementById("acctSignedIn");
+  const badge=document.getElementById("acctBadge");
+  if(!out||!inn||!badge) return;
+  const up=acctMode==="up";
+  const mi=document.getElementById("acctModeIn"), mu=document.getElementById("acctModeUp");
+  mi.textContent=c.acctModeIn; mu.textContent=c.acctModeUp;
+  mi.classList.toggle("on",!up); mu.classList.toggle("on",up);
+  document.getElementById("acctGo").textContent=up?c.acctModeUp:c.acctModeIn;
+  document.getElementById("acctEmail").placeholder=c.acctEmailPh;
+  const pw=document.getElementById("acctPw");
+  pw.placeholder=c.acctPwPh; pw.autocomplete=up?"new-password":"current-password";
+  document.getElementById("acctOut").title=c.acctOutT;
+  document.getElementById("acctHint").textContent=c.acctHint;
+  document.getElementById("hAcct").textContent=c.hAcct;
+  if(fbUser){
+    out.hidden=true; inn.hidden=false;
+    document.getElementById("acctWho").textContent=c.acctHi(fbUser.email||fbUser.uid);
+    badge.textContent=c.acctCloud;
+    if(!document.getElementById("acctSync").innerHTML) setAcctSync(c.acctLocalS);
+  }else{
+    out.hidden=false; inn.hidden=true;
+    badge.textContent=c.acctLocal;
+    showAcctErr("");
+  }
+}
+function acctSubmit(){
+  const c=cur();
+  const em=document.getElementById("acctEmail").value.trim();
+  const pw=document.getElementById("acctPw").value;
+  showAcctErr("");
+  if(!em||!pw){ showAcctErr(c.acctEmailReq); return; }
+  if(!fbInit()){ showAcctErr(c.acctOff); return; }
+  const up=acctMode==="up";
+  Promise.resolve(up?fbAuth.createUserWithEmailAndPassword(em,pw):fbAuth.signInWithEmailAndPassword(em,pw))
+    .then(()=>{ document.getElementById("acctPw").value=""; flash(up?c.acctUpOk:c.acctInOk); })
+    .catch(e=>showAcctErr(c.acctErrs[(e&&e.code)||""]||c.acctErr));
+}
+/* câblage de la carte « Compte » */
+document.getElementById("acctModeIn").onclick=()=>{ acctMode="in"; renderAccount(); showAcctErr(""); };
+document.getElementById("acctModeUp").onclick=()=>{ acctMode="up"; renderAccount(); showAcctErr(""); };
+document.getElementById("acctGo").onclick=acctSubmit;
+document.getElementById("acctEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") acctSubmit(); });
+document.getElementById("acctPw").addEventListener("keydown",e=>{ if(e.key==="Enter") acctSubmit(); });
+document.getElementById("acctOut").onclick=()=>{
+  if(!fbAuth) return;
+  Promise.resolve(fbAuth.signOut()).then(()=>flash(cur().acctOutOk)).catch(()=>{});
+};
+/* écriture immédiate quand on quitte la page (le reste est regroupé à 1,5 s) */
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&fbUser) syncPush(true);
+});
+fbInit();
 /* ================= PROFILS ================= */
 const profName=p=>p&&p.name===DEF_PROFILE?cur().profDefault:p.name;
 /* instantané du profil actif (pour le ranger dans pdata) */
@@ -1595,6 +1792,7 @@ function applyLang(){
   document.getElementById("btnAr").classList.toggle("active",LANG==="ar");
   document.getElementById("btnEn").classList.toggle("active",LANG==="en");
   state.lang=LANG; save(); render();
+  renderAccount();
 }
 function applyTheme(){
   document.documentElement.dataset.theme=state.theme;

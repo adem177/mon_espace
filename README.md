@@ -26,6 +26,7 @@ PWA locale, bilingue **FR / AR / EN**, sans dépendance ni build : ouvrez, coche
 | 🎨 **Personnalisation** | Thème clair/sombre, **6 palettes**, 3 langues (RTL géré) |
 | 💾 **Exports** | PNG, JSON (avec sauvegarde complète), CSV, impression / PDF |
 | 📲 **PWA** | Installable, fonctionne hors ligne (service worker) |
+| ☁️ **Compte** | Connexion e-mail + **synchronisation cloud optionnelle** (Firebase) — sans compte, tout reste local |
 | 🧩 **Icônes** | Toute l'interface utilise **Bootstrap Icons** (police CDN jsDelivr, mise en cache hors ligne) — plus d'emoji dans le code |
 | 📱 **Version téléphone** | Sous 640 px : **barre d'onglets à 4 onglets** en bas, colonne des habitudes collante, cases de 26 px, ouverture sur le jour courant |
 
@@ -187,8 +188,43 @@ Un import **remplace** l'état actuel, n'ajoute pas les mois de démonstration e
 - **Installer** : menu du navigateur → *Installer l'application* / *Ajouter à l'écran d'accueil*
 - **Hors ligne** : l'app s'ouvre même sans réseau ; les pages passent par le réseau d'abord (mise à jour immédiate), les images/polices par le cache
 - **Mise à jour visible** : quand une nouvelle version est prise en contrôle, un bandeau *« Nouvelle version disponible → Recharger »* apparaît (une seule fois)
-- Après modification des fichiers, un simple **F5** suffit (cache `mon-espace-v10`)
+- Après modification des fichiers, un simple **F5** suffit (cache `mon-espace-v11`)
 - **Icônes** : la police *Bootstrap Icons* vient du CDN **jsDelivr** et est ajoutée au cache du service worker (elle reste donc disponible hors ligne)
+
+---
+
+## ☁️ Compte & synchronisation (Firebase)
+
+L'app fonctionne **sans compte** : sans connexion, tout reste en local (localStorage) et hors ligne. Un compte **optionnel** synchronise ensuite **tout** — habitudes, grilles, notes, profils, objectifs, XP et réglages — pour retrouver ses données d'un appareil à l'autre.
+
+### Activation (≈ 5 minutes)
+1. [console.firebase.google.com](https://console.firebase.google.com) → **Ajouter un projet**
+2. **Authentication → Sign-in method** → activer **Email/Password**
+3. **Firestore Database → Créer une base** (mode production)
+4. **Paramètres du projet → Vos applications → Web (`</>`)** → copier la configuration
+5. Coller les valeurs dans **`firebase-config.js`** (seul fichier à modifier)
+6. **Firestore → Règles** → coller :
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{doc=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+7. Redéployer : `npx --yes vercel --yes --prod`
+
+### Fonctionnement
+- **Carte « Compte »** (colonne Réglages) : création / connexion e-mail + mot de passe, badge `Local` → `Connecté`, déconnexion
+- Chaque compte ne voit **que ses données** (règles Firestore liées à l'identifiant)
+- Écriture **regroupée à 1,5 s** après chaque modification + écriture immédiate à la fermeture de l'onglet
+- **À la connexion** : compte vide → envoi des données locales ; les deux côtés remplis → choix via modale (« Récupérer les données du compte ? »)
+- **Hors ligne** : Firestore garde un cache local, la synchronisation reprend au retour du réseau
+- Tant que `firebase-config.js` est vide, tout est neutralisé : l'app est strictement identique à avant (tests compris)
 
 ---
 
@@ -196,7 +232,8 @@ Un import **remplace** l'état actuel, n'ajoute pas les mois de démonstration e
 
 ```
 tableau-de-bord-habitudes/
-├── index.html        # Structure HTML uniquement (~14 Ko)
+├── index.html        # Structure HTML uniquement (~15 Ko)
+├── firebase-config.js # Configuration Firebase (à remplir, sinon compte local)
 ├── style.css         # Tout le design, thèmes, palettes, impression (~39 Ko)
 ├── app.js            # Modèle, graphiques SVG, i18n, événements (~80 Ko)
 ├── server.js         # Serveur statique Node.js (port 8080, zéro dépendance)
@@ -215,7 +252,7 @@ tableau-de-bord-habitudes/
 ├── tools/
 │   └── shot.mjs      # Captures 390×844 (ou 1400×950) via CDP, zéro dépendance
 └── test/
-    └── test-app.js   # 162 tests : DOM simulé + intégrité des fichiers
+    └── test-app.js   # 168 tests : DOM simulé + intégrité des fichiers
 ```
 
 ---

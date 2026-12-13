@@ -412,9 +412,9 @@ nodeCheck("compte : bascule repasse en mode connexion à la déconnexion", () =>
   const reset = (appJs.match(/acctMode="in"/g) || []).length;
   return reset >= 2 ? reset + " réinitialisations" : "KO seulement " + reset;
 });
-nodeCheck("compte : firebase-config.js en cache (service worker v14)", () =>
-  (swJs.includes("mon-espace-v14") && swJs.includes("./firebase-config.js"))
-    ? "cache v14 + config" : "KO v14=" + swJs.includes("mon-espace-v14") + " cfg=" + swJs.includes("./firebase-config.js"));
+nodeCheck("compte : firebase-config.js en cache (service worker v15)", () =>
+  (swJs.includes("mon-espace-v15") && swJs.includes("./firebase-config.js"))
+    ? "cache v15 + config" : "KO v15=" + swJs.includes("mon-espace-v15") + " cfg=" + swJs.includes("./firebase-config.js"));
 check("compte : désactivé sans Firebase → aucun échec, message clair",
   "(()=>{const on=fbEnabled(); const badge=document.getElementById('acctBadge').textContent;"+
   " document.getElementById('acctEmail').value=''; document.getElementById('acctPw').value='';"+
@@ -441,6 +441,28 @@ check("compte : champ nom visible à la création, requis si vide",
   " const err=document.getElementById('acctErr').textContent;"+
   " document.getElementById('acctModeIn').onclick();"+
   " return (inn===true&&up===false&&err===cur().acctNameReq)?'OK':'KO inn='+inn+' up='+up+' err='+err})()");
+nodeCheck("compte : bouton oeil + confirmation du mot de passe (HTML + JS)", () => {
+  const html = ['id="acctEye"', 'id="acctEye2"', 'id="acctPw2"', 'id="acctPw2Box"', 'class="pw-eye"'];
+  const js = ["acctPw2Ph", "acctPwDiff", "acctPwShow", "acctPwHide", "bi-eye-slash", 'pwBind("acctPw2","acctEye2")'];
+  const missH = html.filter(s => !indexHtml.includes(s));
+  const missJ = js.filter(s => !appJs.includes(s));
+  return (missH.length || missJ.length)
+    ? "KO html=" + missH.join(",") + " js=" + missJ.join(",")
+    : (html.length + js.length) + " points présents";
+});
+check("compte : oeil affiche/masque + confirmation exigée à la création",
+  "(()=>{const pw=document.getElementById('acctPw'), p2=document.getElementById('acctPw2'), box=document.getElementById('acctPw2Box');"+
+  " document.getElementById('acctModeIn').onclick(); const hiddenIn=box.hidden;"+
+  " document.getElementById('acctModeUp').onclick(); const hiddenUp=box.hidden;"+
+  " document.getElementById('acctEye').onclick(); const shown=pw.type;"+
+  " document.getElementById('acctEye').onclick(); const back=pw.type;"+
+  " document.getElementById('acctName').value='Ada'; document.getElementById('acctEmail').value='a@b.co';"+
+  " pw.value='secret1'; p2.value='secret2'; acctSubmit();"+
+  " const err1=document.getElementById('acctErr').textContent;"+
+  " p2.value='secret1'; acctSubmit(); const err2=document.getElementById('acctErr').textContent;"+
+  " document.getElementById('acctModeIn').onclick();"+
+  " const ok=hiddenIn===true&&hiddenUp===false&&shown==='text'&&back==='password'&&err1===cur().acctPwDiff&&err2===cur().acctOff;"+
+  " return ok?'OK':'KO '+[hiddenIn,hiddenUp,shown,back,err1,err2].join('/')})()");
 check("compte : synchronisation sans session = sans effet",
   "(()=>{syncPush(true); scheduleSync(); syncStop(); renderAccount(); return 'OK'})()");
 

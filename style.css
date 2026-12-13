@@ -944,6 +944,19 @@
 #acctSignedOut input::placeholder{color:var(--muted);opacity:.75}
 #acctSignedOut input:focus{outline:none;border-color:var(--pri-mid);box-shadow:var(--ring);background:var(--card)}
 .acct-go{width:100%}
+/* champ mot de passe : bouton « oeil » (afficher / masquer) */
+.pw-box{position:relative}
+#acctSignedOut .pw-box{margin-bottom:8px}
+#acctSignedOut .pw-box input{margin-bottom:0;padding-right:40px}
+.pw-eye{
+  position:absolute;top:50%;right:5px;transform:translateY(-50%);
+  width:32px;height:30px;border:0;background:transparent;color:var(--muted);
+  border-radius:9px;cursor:pointer;font-size:15px;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  transition:color .15s,background .15s;
+}
+.pw-eye:hover{color:var(--pri-dark);background:var(--pri-soft)}
+.pw-eye:focus-visible{outline:none;box-shadow:var(--ring)}
 .acct-err{
   background:rgba(220,38,38,.1);color:#dc2626;border:1px solid rgba(220,38,38,.3);
   border-radius:10px;padding:8px 10px;font-size:12px;font-weight:600;margin-bottom:8px;line-height:1.4;

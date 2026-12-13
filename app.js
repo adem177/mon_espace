@@ -253,6 +253,8 @@ const T={
     hAcct:"Compte", acctLocal:"Local", acctCloud:"Connecté",
     acctModeIn:"Se connecter", acctModeUp:"Créer un compte",
     acctNamePh:"Nom", acctNameReq:"Indiquez votre nom pour créer le compte.",
+    acctPw2Ph:"Confirmer le mot de passe", acctPwDiff:"Les deux mots de passe ne correspondent pas.",
+    acctPwShow:"Afficher le mot de passe", acctPwHide:"Masquer le mot de passe",
     acctEmailPh:"Adresse e-mail", acctPwPh:"Mot de passe", acctOutT:"Se déconnecter",
     acctHint:"Sans compte, vos données restent uniquement sur cet appareil.",
     acctHi:n=>"Connecté : "+n,
@@ -361,6 +363,8 @@ const T={
     hAcct:"الحساب", acctLocal:"محلي", acctCloud:"متصل",
     acctModeIn:"تسجيل الدخول", acctModeUp:"إنشاء حساب",
     acctNamePh:"الاسم", acctNameReq:"أدخل اسمك لإنشاء الحساب.",
+    acctPw2Ph:"تأكيد كلمة المرور", acctPwDiff:"كلمتا المرور غير متطابقتين.",
+    acctPwShow:"إظهار كلمة المرور", acctPwHide:"إخفاء كلمة المرور",
     acctEmailPh:"البريد الإلكتروني", acctPwPh:"كلمة المرور", acctOutT:"تسجيل الخروج",
     acctHint:"بدون حساب، تبقى بياناتك على هذا الجهاز فقط.",
     acctHi:n=>"متصل: "+n,
@@ -469,6 +473,8 @@ const T={
     hAcct:"Account", acctLocal:"Local", acctCloud:"Signed in",
     acctModeIn:"Sign in", acctModeUp:"Create account",
     acctNamePh:"Full name", acctNameReq:"Enter your name to create the account.",
+    acctPw2Ph:"Confirm password", acctPwDiff:"The two passwords do not match.",
+    acctPwShow:"Show password", acctPwHide:"Hide password",
     acctEmailPh:"Email address", acctPwPh:"Password", acctOutT:"Sign out",
     acctHint:"Without an account, your data stays on this device only.",
     acctHi:n=>"Signed in: "+n,
@@ -1305,6 +1311,23 @@ function showAcctErr(msg){
   if(!e) return;
   e.innerHTML=msg||""; e.hidden=!msg;
 }
+/* champ mot de passe : bouton « oeil » pour afficher / masquer */
+const EYE_ON='<i class="bi bi-eye"></i>', EYE_OFF='<i class="bi bi-eye-slash"></i>';
+function pwSetVisible(inputId,btnId,show,c){
+  const i=document.getElementById(inputId), b=document.getElementById(btnId);
+  if(!i||!b) return;
+  i.type=show?"text":"password";
+  b.innerHTML=show?EYE_OFF:EYE_ON;
+  const t=(c||cur())[show?"acctPwHide":"acctPwShow"];
+  b.title=t; if(b.setAttribute) b.setAttribute("aria-label",t);
+}
+function pwBind(inputId,btnId){
+  const b=document.getElementById(btnId);
+  if(!b) return;
+  b.onclick=()=>{ const i=document.getElementById(inputId); pwSetVisible(inputId,btnId,!(i&&i.type==="text")); };
+}
+pwBind("acctPw","acctEye");
+pwBind("acctPw2","acctEye2");
 function renderAccount(){
   const c=cur();
   /* bouton de l'en-tête : libellé + pastille d'état */
@@ -1319,12 +1342,18 @@ function renderAccount(){
   mi.textContent=c.acctModeIn; mu.textContent=c.acctModeUp;
   mi.classList.toggle("on",!up); mu.classList.toggle("on",up);
   document.getElementById("acctGo").textContent=up?c.acctModeUp:c.acctModeIn;
-  /* nom : demandé à la création seulement */
+  /* nom + confirmation du mot de passe : à la création seulement */
   const nm=document.getElementById("acctName");
   if(nm){ nm.hidden=!up; nm.placeholder=c.acctNamePh; }
   document.getElementById("acctEmail").placeholder=c.acctEmailPh;
   const pw=document.getElementById("acctPw");
   pw.placeholder=c.acctPwPh; pw.autocomplete=up?"new-password":"current-password";
+  const box2=document.getElementById("acctPw2Box");
+  if(box2) box2.hidden=!up;
+  const pw2=document.getElementById("acctPw2");
+  if(pw2){ pw2.placeholder=c.acctPw2Ph; pw2.autocomplete="new-password"; }
+  pwSetVisible("acctPw","acctEye",false,c);                 /* toujours masqué à l'ouverture */
+  pwSetVisible("acctPw2","acctEye2",false,c);
   document.getElementById("acctOut").title=c.acctOutT;
   document.getElementById("acctHint").textContent=c.acctHint;
   document.getElementById("hAcct").textContent=c.hAcct;
@@ -1348,6 +1377,8 @@ function acctSubmit(){
   const up=acctMode==="up";
   if(up&&!nm){ showAcctErr(c.acctNameReq); return; }        /* nom obligatoire à la création */
   if(!em||!pw){ showAcctErr(c.acctEmailReq); return; }
+  const pw2=document.getElementById("acctPw2").value;
+  if(up&&pw2!==pw){ showAcctErr(c.acctPwDiff); return; }    /* confirmation obligatoire */
   if(!fbInit()){ showAcctErr(c.acctOff); return; }
   const go=up
     ? Promise.resolve(fbAuth.createUserWithEmailAndPassword(em,pw)).then(r=>{
@@ -1359,6 +1390,7 @@ function acctSubmit(){
   Promise.resolve(go)
     .then(()=>{
       document.getElementById("acctPw").value="";
+      document.getElementById("acctPw2").value="";
       if(up) document.getElementById("acctName").value="";
       renderAccount(); flash(up?c.acctUpOk:c.acctInOk); closeAcctPage();
     })

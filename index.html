@@ -299,7 +299,14 @@
       </div>
       <input type="text" id="acctName" placeholder="Nom" autocomplete="name" spellcheck="false" maxlength="40" hidden>
       <input type="email" id="acctEmail" placeholder="Adresse e-mail" autocomplete="email" spellcheck="false">
-      <input type="password" id="acctPw" placeholder="Mot de passe" autocomplete="current-password">
+      <div class="pw-box">
+        <input type="password" id="acctPw" placeholder="Mot de passe" autocomplete="current-password">
+        <button type="button" class="pw-eye" id="acctEye" title="Afficher le mot de passe" aria-label="Afficher le mot de passe"><i class="bi bi-eye"></i></button>
+      </div>
+      <div class="pw-box" id="acctPw2Box" hidden>
+        <input type="password" id="acctPw2" placeholder="Confirmer le mot de passe" autocomplete="new-password">
+        <button type="button" class="pw-eye" id="acctEye2" title="Afficher le mot de passe" aria-label="Afficher le mot de passe"><i class="bi bi-eye"></i></button>
+      </div>
       <div class="acct-err" id="acctErr" hidden></div>
       <button class="btn add acct-go" id="acctGo">Se connecter</button>
       <div class="hint" id="acctHint"></div>

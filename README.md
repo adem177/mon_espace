@@ -188,7 +188,7 @@ Un import **remplace** l'état actuel, n'ajoute pas les mois de démonstration e
 - **Installer** : menu du navigateur → *Installer l'application* / *Ajouter à l'écran d'accueil*
 - **Hors ligne** : l'app s'ouvre même sans réseau ; les pages passent par le réseau d'abord (mise à jour immédiate), les images/polices par le cache
 - **Mise à jour visible** : quand une nouvelle version est prise en contrôle, un bandeau *« Nouvelle version disponible → Recharger »* apparaît (une seule fois)
-- Après modification des fichiers, un simple **F5** suffit (cache `mon-espace-v13`)
+- Après modification des fichiers, un simple **F5** suffit (cache `mon-espace-v14`)
 - **Icônes** : la police *Bootstrap Icons* vient du CDN **jsDelivr** et est ajoutée au cache du service worker (elle reste donc disponible hors ligne)
 
 ---
@@ -219,7 +219,8 @@ service cloud.firestore {
 7. Redéployer : `npx --yes vercel --yes --prod`
 
 ### Fonctionnement
-- **Bouton « Compte »** (en-tête, icône personnage + pastille d'état) : ouvre la page dédiée — création / connexion e-mail + mot de passe, badge `Local` → `Connecté`, déconnexion (Échap, le fond ou la croix referme la page)
+- **Bouton « Compte »** (en-tête, en haut à droite : icône personnage + pastille d'état) : ouvre la page dédiée — création de compte (**nom** + e-mail + mot de passe) ou connexion, badge `Local` → `Connecté`, déconnexion (Échap, le fond ou la croix referme la page)
+- Le **nom** saisi à la création est enregistré sur le compte (`displayName`) et affiché dans la page Compte ; les comptes créés avant affichent l'e-mail
 - Chaque compte ne voit **que ses données** (règles Firestore liées à l'identifiant)
 - Écriture **regroupée à 1,5 s** après chaque modification + écriture immédiate à la fermeture de l'onglet
 - **À la connexion** : compte vide → envoi des données locales ; les deux côtés remplis → choix via modale (« Récupérer les données du compte ? »)

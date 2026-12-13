@@ -252,6 +252,7 @@ const T={
     dlgOk:"OK", dlgCancel:"Annuler",
     hAcct:"Compte", acctLocal:"Local", acctCloud:"Connecté",
     acctModeIn:"Se connecter", acctModeUp:"Créer un compte",
+    acctNamePh:"Nom", acctNameReq:"Indiquez votre nom pour créer le compte.",
     acctEmailPh:"Adresse e-mail", acctPwPh:"Mot de passe", acctOutT:"Se déconnecter",
     acctHint:"Sans compte, vos données restent uniquement sur cet appareil.",
     acctHi:n=>"Connecté : "+n,
@@ -359,6 +360,7 @@ const T={
     dlgOk:"موافق", dlgCancel:"إلغاء",
     hAcct:"الحساب", acctLocal:"محلي", acctCloud:"متصل",
     acctModeIn:"تسجيل الدخول", acctModeUp:"إنشاء حساب",
+    acctNamePh:"الاسم", acctNameReq:"أدخل اسمك لإنشاء الحساب.",
     acctEmailPh:"البريد الإلكتروني", acctPwPh:"كلمة المرور", acctOutT:"تسجيل الخروج",
     acctHint:"بدون حساب، تبقى بياناتك على هذا الجهاز فقط.",
     acctHi:n=>"متصل: "+n,
@@ -466,6 +468,7 @@ const T={
     dlgOk:"OK", dlgCancel:"Cancel",
     hAcct:"Account", acctLocal:"Local", acctCloud:"Signed in",
     acctModeIn:"Sign in", acctModeUp:"Create account",
+    acctNamePh:"Full name", acctNameReq:"Enter your name to create the account.",
     acctEmailPh:"Email address", acctPwPh:"Password", acctOutT:"Sign out",
     acctHint:"Without an account, your data stays on this device only.",
     acctHi:n=>"Signed in: "+n,
@@ -1245,6 +1248,9 @@ document.addEventListener("keydown",e=>{
 /* Tant que firebase-config.js est vide, tout est neutralisé : l'app reste
    exactement celle d'avant (données locales, aucun réseau). */
 const fbEnabled=()=>typeof firebase!=="undefined"&&!!(window.FB_CONFIG&&FB_CONFIG.apiKey&&FB_CONFIG.projectId);
+/* nom affiché : displayName (posé à la création du compte), sinon e-mail, sinon uid
+   (function : héritage — appelable avant la déclaration) */
+function fbWho(){ return fbUser?(fbUser.displayName||fbUser.email||fbUser.uid):""; }
 function fbInit(){
   if(!fbEnabled()) return false;
   if(fbAuth) return true;
@@ -1303,7 +1309,7 @@ function renderAccount(){
   const c=cur();
   /* bouton de l'en-tête : libellé + pastille d'état */
   const bt=document.getElementById("btnAcct"), bl=document.getElementById("btnAcctLbl");
-  if(bt){ bt.classList.toggle("on",!!fbUser); bt.title=fbUser?c.acctHi(fbUser.email||fbUser.uid):c.hAcct; }
+  if(bt){ bt.classList.toggle("on",!!fbUser); bt.title=fbUser?c.acctHi(fbWho()):c.hAcct; }
   if(bl) bl.textContent=fbUser?c.acctCloud:c.hAcct;
   const out=document.getElementById("acctSignedOut"), inn=document.getElementById("acctSignedIn");
   const badge=document.getElementById("acctBadge");
@@ -1313,6 +1319,9 @@ function renderAccount(){
   mi.textContent=c.acctModeIn; mu.textContent=c.acctModeUp;
   mi.classList.toggle("on",!up); mu.classList.toggle("on",up);
   document.getElementById("acctGo").textContent=up?c.acctModeUp:c.acctModeIn;
+  /* nom : demandé à la création seulement */
+  const nm=document.getElementById("acctName");
+  if(nm){ nm.hidden=!up; nm.placeholder=c.acctNamePh; }
   document.getElementById("acctEmail").placeholder=c.acctEmailPh;
   const pw=document.getElementById("acctPw");
   pw.placeholder=c.acctPwPh; pw.autocomplete=up?"new-password":"current-password";
@@ -1321,7 +1330,7 @@ function renderAccount(){
   document.getElementById("hAcct").textContent=c.hAcct;
   if(fbUser){
     out.hidden=true; inn.hidden=false;
-    document.getElementById("acctWho").textContent=c.acctHi(fbUser.email||fbUser.uid);
+    document.getElementById("acctWho").textContent=c.acctHi(fbWho());
     badge.textContent=c.acctCloud;
     if(!document.getElementById("acctSync").innerHTML) setAcctSync(c.acctLocalS);
   }else{
@@ -1332,14 +1341,27 @@ function renderAccount(){
 }
 function acctSubmit(){
   const c=cur();
+  const nm=document.getElementById("acctName").value.trim();
   const em=document.getElementById("acctEmail").value.trim();
   const pw=document.getElementById("acctPw").value;
   showAcctErr("");
+  const up=acctMode==="up";
+  if(up&&!nm){ showAcctErr(c.acctNameReq); return; }        /* nom obligatoire à la création */
   if(!em||!pw){ showAcctErr(c.acctEmailReq); return; }
   if(!fbInit()){ showAcctErr(c.acctOff); return; }
-  const up=acctMode==="up";
-  Promise.resolve(up?fbAuth.createUserWithEmailAndPassword(em,pw):fbAuth.signInWithEmailAndPassword(em,pw))
-    .then(()=>{ document.getElementById("acctPw").value=""; flash(up?c.acctUpOk:c.acctInOk); closeAcctPage(); })
+  const go=up
+    ? Promise.resolve(fbAuth.createUserWithEmailAndPassword(em,pw)).then(r=>{
+        /* mémorise le nom sur le compte (best effort : ne bloque pas la création) */
+        try{ if(r&&r.user&&r.user.updateProfile) return r.user.updateProfile({displayName:nm}).catch(()=>{}); }
+        catch(_){}
+      })
+    : fbAuth.signInWithEmailAndPassword(em,pw);
+  Promise.resolve(go)
+    .then(()=>{
+      document.getElementById("acctPw").value="";
+      if(up) document.getElementById("acctName").value="";
+      renderAccount(); flash(up?c.acctUpOk:c.acctInOk); closeAcctPage();
+    })
     .catch(e=>showAcctErr(c.acctErrs[(e&&e.code)||""]||c.acctErr));
 }
 /* câblage de la carte « Compte » */

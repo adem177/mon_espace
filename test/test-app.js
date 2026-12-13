@@ -412,9 +412,9 @@ nodeCheck("compte : bascule repasse en mode connexion à la déconnexion", () =>
   const reset = (appJs.match(/acctMode="in"/g) || []).length;
   return reset >= 2 ? reset + " réinitialisations" : "KO seulement " + reset;
 });
-nodeCheck("compte : firebase-config.js en cache (service worker v13)", () =>
-  (swJs.includes("mon-espace-v13") && swJs.includes("./firebase-config.js"))
-    ? "cache v13 + config" : "KO v13=" + swJs.includes("mon-espace-v13") + " cfg=" + swJs.includes("./firebase-config.js"));
+nodeCheck("compte : firebase-config.js en cache (service worker v14)", () =>
+  (swJs.includes("mon-espace-v14") && swJs.includes("./firebase-config.js"))
+    ? "cache v14 + config" : "KO v14=" + swJs.includes("mon-espace-v14") + " cfg=" + swJs.includes("./firebase-config.js"));
 check("compte : désactivé sans Firebase → aucun échec, message clair",
   "(()=>{const on=fbEnabled(); const badge=document.getElementById('acctBadge').textContent;"+
   " document.getElementById('acctEmail').value=''; document.getElementById('acctPw').value='';"+
@@ -424,6 +424,23 @@ check("compte : bascule connexion → création de compte",
   "(()=>{document.getElementById('acctModeUp').onclick(); const up=document.getElementById('acctGo').textContent;"+
   " document.getElementById('acctModeIn').onclick(); const inn=document.getElementById('acctGo').textContent;"+
   " return (up===cur().acctModeUp&&inn===cur().acctModeIn)?'OK':'KO '+up+' / '+inn})()");
+nodeCheck("compte : nom du'utilisateur à la création (HTML + Firebase)", () => {
+  const html = ['id="acctName"', 'autocomplete="name"'];
+  const js = ["acctNamePh", "acctNameReq", "updateProfile({displayName", "fbUser.displayName", "function fbWho()"];
+  const missH = html.filter(s => !indexHtml.includes(s));
+  const missJ = js.filter(s => !appJs.includes(s));
+  return (missH.length || missJ.length)
+    ? "KO html=" + missH.join(",") + " js=" + missJ.join(",")
+    : (html.length + js.length) + " points présents";
+});
+check("compte : champ nom visible à la création, requis si vide",
+  "(()=>{const n=document.getElementById('acctName');"+
+  " document.getElementById('acctModeIn').onclick(); const inn=n.hidden;"+
+  " document.getElementById('acctModeUp').onclick(); const up=n.hidden;"+
+  " document.getElementById('acctEmail').value=''; document.getElementById('acctPw').value=''; acctSubmit();"+
+  " const err=document.getElementById('acctErr').textContent;"+
+  " document.getElementById('acctModeIn').onclick();"+
+  " return (inn===true&&up===false&&err===cur().acctNameReq)?'OK':'KO inn='+inn+' up='+up+' err='+err})()");
 check("compte : synchronisation sans session = sans effet",
   "(()=>{syncPush(true); scheduleSync(); syncStop(); renderAccount(); return 'OK'})()");
 

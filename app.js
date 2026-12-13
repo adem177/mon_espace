@@ -1255,6 +1255,7 @@ function fbInit(){
     try{ fbDb.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(_){}   /* mode hors ligne */
     fbAuth.onAuthStateChanged(u=>{
       fbUser=u||null;
+      if(!u) acctMode="in";                       /* toujours revenir au mode connexion */
       renderAccount();
       if(u) syncFirst(u); else syncStop();
     });
@@ -1264,12 +1265,15 @@ function fbInit(){
 const syncPayload=()=>{ const p=exportData().backup; p.syncedAt=Date.now(); return p; };
 const syncStrip=o=>{ const c=Object.assign({},o); delete c.syncedAt; return JSON.stringify(c); };
 const syncDoc=()=>fbDb.collection("users").doc(fbUser.uid).collection("app").doc("state");
+/* Firestore refuse les tableaux imbriqués (la grille en est un) : JSON textuel. */
+const syncWrite=()=>({ json:JSON.stringify(syncPayload()), at:Date.now() });
+const syncRead=d=>{ try{ return d&&d.exists&&d.data().json?JSON.parse(d.data().json):null; }catch(_){ return null; } };
 function syncPush(instant){
   if(!fbUser||!fbDb) return;
   clearTimeout(syncTimer); syncTimer=null;
   const write=()=>{
     setAcctSync(cur().acctWait);
-    syncDoc().set(syncPayload()).then(()=>{
+    syncDoc().set(syncWrite()).then(()=>{
       setAcctSync(cur().acctSynced+new Date().toTimeString().slice(0,5));
     }).catch(()=>setAcctSync(cur().acctSyncErr));
   };
@@ -1280,7 +1284,7 @@ function scheduleSync(){ if(fbUser) syncPush(false); }
 function syncStop(){ clearTimeout(syncTimer); syncTimer=null; }
 function syncFirst(u){
   syncDoc().get().then(d=>{
-    const cloud=d&&d.exists?d.data():null;
+    const cloud=syncRead(d);
     if(!cloud){ syncPush(true); return; }                       /* compte neuf : on envoie le local */
     if(syncStrip(cloud)===syncStrip(syncPayload())){ setAcctSync(cur().acctSynced+new Date().toTimeString().slice(0,5)); return; }
     dialog({type:"confirm",msg:cur().acctAskPull},ok=>{         /* les deux côtés ont des données */
@@ -1342,7 +1346,8 @@ document.getElementById("acctEmail").addEventListener("keydown",e=>{ if(e.key===
 document.getElementById("acctPw").addEventListener("keydown",e=>{ if(e.key==="Enter") acctSubmit(); });
 document.getElementById("acctOut").onclick=()=>{
   if(!fbAuth) return;
-  Promise.resolve(fbAuth.signOut()).then(()=>flash(cur().acctOutOk)).catch(()=>{});
+  acctMode="in";                                  /* retour au mode connexion */
+  Promise.resolve(fbAuth.signOut()).then(()=>{ renderAccount(); flash(cur().acctOutOk); }).catch(()=>{});
 };
 /* écriture immédiate quand on quitte la page (le reste est regroupé à 1,5 s) */
 document.addEventListener("visibilitychange",()=>{

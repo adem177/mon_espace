@@ -402,9 +402,19 @@ nodeCheck("compte : gardes Firebase + synchronisation dans app.js", () => {
   const miss = need.filter(s => !appJs.includes(s));
   return miss.length ? "KO manque: " + miss.join(", ") : need.length + " points présents";
 });
-nodeCheck("compte : firebase-config.js en cache (service worker v11)", () =>
-  (swJs.includes("mon-espace-v11") && swJs.includes("./firebase-config.js"))
-    ? "cache v11 + config" : "KO v11=" + swJs.includes("mon-espace-v11") + " cfg=" + swJs.includes("./firebase-config.js"));
+nodeCheck("compte : synchro en JSON (Firestore refuse les tableaux imbriqués)", () => {
+  const need = ["JSON.stringify(syncPayload())", "JSON.parse(d.data().json)", "syncRead(d)", "syncWrite()"];
+  const miss = need.filter(s => !appJs.includes(s));
+  const bad = appJs.includes("set(syncPayload())");   /* ancien format : objet brut → KO */
+  return (!miss.length && !bad) ? "write/read JSON" : "KO manque=" + miss.join(",") + " brut=" + bad;
+});
+nodeCheck("compte : bascule repasse en mode connexion à la déconnexion", () => {
+  const reset = (appJs.match(/acctMode="in"/g) || []).length;
+  return reset >= 2 ? reset + " réinitialisations" : "KO seulement " + reset;
+});
+nodeCheck("compte : firebase-config.js en cache (service worker v12)", () =>
+  (swJs.includes("mon-espace-v12") && swJs.includes("./firebase-config.js"))
+    ? "cache v12 + config" : "KO v12=" + swJs.includes("mon-espace-v12") + " cfg=" + swJs.includes("./firebase-config.js"));
 check("compte : désactivé sans Firebase → aucun échec, message clair",
   "(()=>{const on=fbEnabled(); const badge=document.getElementById('acctBadge').textContent;"+
   " document.getElementById('acctEmail').value=''; document.getElementById('acctPw').value='';"+

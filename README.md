@@ -188,7 +188,7 @@ Un import **remplace** l'état actuel, n'ajoute pas les mois de démonstration e
 - **Installer** : menu du navigateur → *Installer l'application* / *Ajouter à l'écran d'accueil*
 - **Hors ligne** : l'app s'ouvre même sans réseau ; les pages passent par le réseau d'abord (mise à jour immédiate), les images/polices par le cache
 - **Mise à jour visible** : quand une nouvelle version est prise en contrôle, un bandeau *« Nouvelle version disponible → Recharger »* apparaît (une seule fois)
-- Après modification des fichiers, un simple **F5** suffit (cache `mon-espace-v11`)
+- Après modification des fichiers, un simple **F5** suffit (cache `mon-espace-v12`)
 - **Icônes** : la police *Bootstrap Icons* vient du CDN **jsDelivr** et est ajoutée au cache du service worker (elle reste donc disponible hors ligne)
 
 ---
@@ -224,6 +224,8 @@ service cloud.firestore {
 - Écriture **regroupée à 1,5 s** après chaque modification + écriture immédiate à la fermeture de l'onglet
 - **À la connexion** : compte vide → envoi des données locales ; les deux côtés remplis → choix via modale (« Récupérer les données du compte ? »)
 - **Hors ligne** : Firestore garde un cache local, la synchronisation reprend au retour du réseau
+- Le payload est stocké **en JSON textuel** (Firestore refuse les tableaux imbriqués — or la grille en est un)
+- Après une déconnexion, le formulaire revient automatiquement au mode **connexion**
 - Tant que `firebase-config.js` est vide, tout est neutralisé : l'app est strictement identique à avant (tests compris)
 
 ---
@@ -252,7 +254,7 @@ tableau-de-bord-habitudes/
 ├── tools/
 │   └── shot.mjs      # Captures 390×844 (ou 1400×950) via CDP, zéro dépendance
 └── test/
-    └── test-app.js   # 168 tests : DOM simulé + intégrité des fichiers
+    └── test-app.js   # 170 tests : DOM simulé + intégrité des fichiers
 ```
 
 ---
